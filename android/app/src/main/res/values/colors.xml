@@ -1,0 +1,11 @@
+<resources>
+    <color name="rudead_primary">#757575</color>
+    <color name="rudead_secondary">#BDBDBD</color>
+    <color name="rudead_tertiary">#616161</color>
+    <color name="rudead_background">#121212</color>
+    <color name="rudead_surface">#212121</color>
+    <color name="rudead_on_primary">#FFFFFF</color>
+    <color name="rudead_on_surface">#FFFFFF</color>
+    <color name="rudead_outline">#424242</color>
+    <color name="ic_launcher_background">#121212</color>
+</resources>

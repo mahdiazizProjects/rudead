@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">Rudead</string>
+    <string name="app_tagline">Are you still around?</string>
+    <string name="nav_status">Status</string>
+    <string name="nav_contacts">Contacts</string>
+    <string name="nav_settings">Settings</string>
+    <string name="cta_enable_monitoring">Enable Monitoring</string>
+    <string name="cta_add_contact">Add Contact</string>
+    <string name="cta_save">Save</string>
+    <string name="cta_test_alert">Send Test Alert</string>
+    <string name="cta_request_permissions">Grant Permissions</string>
+    <string name="label_check_interval">Check interval (hours)</string>
+    <string name="label_alert_delay">Alert delay (hours)</string>
+    <string name="label_sms_enabled">Send SMS alerts</string>
+    <string name="label_push_enabled">Show notifications</string>
+    <string name="label_last_unlock">Last unlock</string>
+    <string name="label_next_check">Next check</string>
+    <string name="label_status_ok">All good</string>
+    <string name="label_status_concern">Concerned</string>
+    <string name="label_status_escalated">Escalated</string>
+    <string name="label_status_paused">Paused</string>
+    <string name="label_permissions_title">Permissions required</string>
+    <string name="label_permissions_body">Usage access, notifications, and optional SMS let the app detect inactivity and alert trusted contacts.</string>
+    <string name="label_contact_name">Name</string>
+    <string name="label_contact_phone">Phone</string>
+    <string name="label_contact_email">Email</string>
+    <string name="label_contact_relation">Relation</string>
+    <string name="label_inactivity_threshold">Inactivity threshold (hours)</string>
+    <string name="label_grace_period">Grace period before escalation (minutes)</string>
+</resources>
+
+
+
+
