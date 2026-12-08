@@ -7,4 +7,9 @@ android/app/build/
 android/**/build/
 android/local.properties
 android/.DS_Store
-android/**/.DS_Store
+android/**/.DS_Storeserver/functions/node_modules/
+server/functions/lib/
+server/functions/.env
+server/.firebase/
+*-debug.log
+android/app/google-services.json

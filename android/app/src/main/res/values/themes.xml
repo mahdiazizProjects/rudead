@@ -1,16 +1,7 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <style name="Theme.Rudead" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/rudead_primary</item>
-        <item name="colorSecondary">@color/rudead_secondary</item>
-        <item name="colorTertiary">@color/rudead_tertiary</item>
-        <item name="android:colorBackground">@color/rudead_background</item>
-        <item name="colorSurface">@color/rudead_surface</item>
-        <item name="colorOnPrimary">@color/rudead_on_primary</item>
-        <item name="colorOnSurface">@color/rudead_on_surface</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+<resources>
+    <style name="Theme.Keeper" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:statusBarColor">@color/night</item>
+        <item name="android:navigationBarColor">@color/night</item>
     </style>
 </resources>
-
-

@@ -14,9 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Rudead"
+rootProject.name = "Keeper"
 include(":app")
-
-
-
-
