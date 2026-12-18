@@ -476,6 +476,13 @@ export async function runTick(env: Env, now: number): Promise<void> {
     await c.update("users", u.id, { stage: dec.next, incidentStartedAt: u.incidentStartedAt ?? now });
     for (const s of dec.fire) await fireStage(c, { ...u, stage: dec.next }, s, dec.quietMs, now);
   }
+  // Brevo retires API keys after 90 days without use, and alerts can be rarer than that,
+  // so touch the key once a day (the 12:00 UTC tick).
+  const d = new Date(now);
+  if (env.BREVO_API_KEY && d.getUTCHours() === 12 && d.getUTCMinutes() < 5) {
+    const r = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": env.BREVO_API_KEY, Accept: "application/json" } });
+    if (!r.ok) console.error(`Brevo key check failed: ${r.status}`);
+  }
   // Quiet wake-ups for phones that have not reported in a while, so the app can look at the screen.
   if (!env.FCM_SERVICE_ACCOUNT) return;
   const stale = await c.db
