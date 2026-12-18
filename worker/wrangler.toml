@@ -1,0 +1,20 @@
+# Keeper server on Cloudflare Workers, free plan.
+name = "keeper"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "keeper"
+database_id = "REPLACE-WITH-D1-DATABASE-ID"
+
+[vars]
+# The sender must be verified in Brevo (Senders, Domains & Dedicated IPs > Senders).
+MAIL_FROM = "Keeper <REPLACE-WITH-VERIFIED-SENDER>"
+SUPPORT_EMAIL = ""
+
+[observability]
+enabled = true

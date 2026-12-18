@@ -9,27 +9,32 @@ on:
     - cron: "0 16 * * 5" # weekly build health, Fridays
 
 jobs:
-  server:
+  worker:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: server
+        working-directory: worker
+    env:
+      WRANGLER_SEND_METRICS: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: server/functions/package-lock.json
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 25
-      - run: npm ci --prefix functions
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
       - name: Unit tests
-        run: npm test --prefix functions
-      - name: Whole flow in the Firebase emulators
-        run: npx --yes firebase-tools@latest emulators:exec --only functions,firestore --project demo-keeper "node scripts/smoke.mjs"
+        run: npm test
+      - name: Whole flow against a local Worker and database
+        run: |
+          printf 'DEBUG=1\n' > .dev.vars
+          npx wrangler d1 execute keeper --local --file=schema.sql
+          npx wrangler dev --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:8787/privacy && break; sleep 1; done
+          node scripts/smoke.mjs || (cat wrangler.log; exit 1)
 
   android:
     runs-on: ubuntu-latest

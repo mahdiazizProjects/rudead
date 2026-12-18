@@ -102,8 +102,9 @@ ${li("<b>A push token</b> from Google so our server can wake the app.")}
 <h2 style="font-size:19px">How we use it</h2>
 <p>Only to run the check-in: to notice when you've gone quiet, ask you first, email your keepers in stages and tell them when you're OK. Your keepers only ever see that you're OK or how long you've been quiet. We don't sell your data, show ads, or share it with anyone except the services below, which process it for us.</p>
 <ul style="padding-left:20px">
-${li("Google Firebase (Cloud Functions, Firestore, Cloud Messaging) stores your data and runs our server.")}
-${li("Resend sends our emails.")}
+${li("Cloudflare (Workers and D1) runs our server and stores your data.")}
+${li("Brevo sends our emails.")}
+${li("Google Firebase Cloud Messaging delivers the quiet wake-ups and notifications to your phone.")}
 </ul>
 <h2 style="font-size:19px">Keeping and deleting</h2>
 <p>We keep your data while you have an account. Delete it any time in the app (Settings, then "Delete my account and data") or on our <a href="delete">account deletion page</a>. Deletion is immediate and complete. If you're someone's keeper, every email has a link to stop.</p>
