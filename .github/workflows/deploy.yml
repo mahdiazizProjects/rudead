@@ -1,0 +1,71 @@
+name: Deploy server
+
+# Deploys the Worker to Cloudflare. Needs repository secrets:
+#   CLOUDFLARE_API_TOKEN  (template "Edit Cloudflare Workers" plus D1 Edit)
+#   CLOUDFLARE_ACCOUNT_ID
+#   BREVO_API_KEY         (optional until email is set up)
+#   MAIL_FROM             (optional, e.g. "Keeper <you@gmail.com>", a verified Brevo sender)
+on:
+  workflow_dispatch:
+  push:
+    branches: [v2-keeper]
+    paths: ["worker/**", ".github/workflows/deploy.yml"]
+
+concurrency: deploy
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip until Cloudflare is connected
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "Cloudflare secrets not set yet; skipping deploy."; echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.go == 'yes'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - if: steps.gate.outputs.go == 'yes'
+        run: npm ci
+      - name: Find or create the D1 database
+        if: steps.gate.outputs.go == 'yes'
+        run: |
+          ID=$(npx wrangler d1 list --json | node -e 'const l=JSON.parse(require("fs").readFileSync(0));const d=l.find(x=>x.name==="keeper");if(d)console.log(d.uuid)')
+          if [ -z "$ID" ]; then
+            npx wrangler d1 create keeper
+            ID=$(npx wrangler d1 list --json | node -e 'const l=JSON.parse(require("fs").readFileSync(0));console.log(l.find(x=>x.name==="keeper").uuid)')
+          fi
+          sed -i "s/REPLACE-WITH-D1-DATABASE-ID/$ID/" wrangler.toml
+          npx wrangler d1 execute keeper --remote --file=schema.sql --yes
+      - name: Mail settings
+        if: steps.gate.outputs.go == 'yes'
+        env:
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          if [ -n "$MAIL_FROM" ]; then
+            node -e 'const fs=require("fs");let t=fs.readFileSync("wrangler.toml","utf8");t=t.replace(/^MAIL_FROM = .*$/m,"MAIL_FROM = "+JSON.stringify(process.env.MAIL_FROM));const m=/<([^>]+)>/.exec(process.env.MAIL_FROM);t=t.replace(/^SUPPORT_EMAIL = .*$/m,"SUPPORT_EMAIL = "+JSON.stringify(m?m[1]:process.env.MAIL_FROM));fs.writeFileSync("wrangler.toml",t)'
+          fi
+      - name: Deploy
+        if: steps.gate.outputs.go == 'yes'
+        run: npx wrangler deploy | tee deploy.log
+      - name: Email key
+        if: steps.gate.outputs.go == 'yes'
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: |
+          if [ -n "$BREVO_API_KEY" ]; then printf '%s' "$BREVO_API_KEY" | npx wrangler secret put BREVO_API_KEY; fi
+      - name: Server URL
+        if: steps.gate.outputs.go == 'yes'
+        run: grep -o 'https://[^ ]*workers.dev' deploy.log | head -1 | tee -a "$GITHUB_STEP_SUMMARY"
