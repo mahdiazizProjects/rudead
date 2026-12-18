@@ -6,7 +6,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import type { Response } from "express";
 import { decide, HOUR, PersonState, phoneContext, Stage } from "./ladder";
 import * as msg from "./messages";
-import { donePage, invitePage, respondPage } from "./pages";
+import { deleteConfirmPage, deleteRequestPage, donePage, invitePage, keeperStatusPage, privacyPage, respondPage } from "./pages";
 import { push, randomToken, safeEqual, sendEmail, sha256 } from "./services";
 
 initializeApp();
@@ -35,6 +35,7 @@ interface UserDoc {
   stage: Stage;
   incidentStartedAt: number | null;
   okLink: string; // token for the one-tap "I'm OK" link in emails
+  lastDeleteMailAt?: number;
   createdAt: Timestamp;
 }
 
@@ -48,10 +49,26 @@ interface ContactDoc {
 
 const users = () => db.collection("users");
 const contactsOf = (uid: string) => users().doc(uid).collection("contacts");
-const links = () => db.collection("links"); // links/{token} -> { uid, cid?, kind }
+const links = () => db.collection("links"); // links/{token} -> { uid, cid?, kind, exp? }
+
+interface LinkDoc {
+  uid: string;
+  cid?: string;
+  kind: "ok" | "contact" | "delete";
+  exp?: number;
+}
+
+const PRIVACY_UPDATED = "18 December 2026";
 
 function baseUrl(): string {
   return (process.env.PUBLIC_BASE_URL ?? "http://localhost:5001/YOUR-PROJECT/us-central1/api").replace(/\/$/, "");
+}
+
+const stopUrl = (c: ContactDoc) => `${baseUrl()}/k/${c.link}?a=stop`;
+
+function supportEmail(): string {
+  const from = process.env.SUPPORT_EMAIL ?? process.env.MAIL_FROM ?? "";
+  return /<([^>]+)>/.exec(from)?.[1] ?? from;
 }
 
 function lastSeenText(ms: number, tz: string): string {
@@ -99,6 +116,7 @@ async function fireStage(uid: string, u: UserDoc, stage: Stage, quietMs: number,
           otherKeepers: ks.filter((k) => k.c.link !== c.link).map((k) => k.c.name),
           faith: u.faith,
           lead,
+          stopUrl: stopUrl(c),
         }),
       );
     }
@@ -109,7 +127,7 @@ async function fireStage(uid: string, u: UserDoc, stage: Stage, quietMs: number,
 async function resolve(uid: string, u: UserDoc, by: string, byKeeper: boolean) {
   if (u.stage >= Stage.SoftAsk) {
     for (const { c } of await keepers(uid)) {
-      await sendEmail(c.email, msg.allClear({ personName: u.name, keeperName: c.name, by, faith: u.faith }));
+      await sendEmail(c.email, msg.allClear({ personName: u.name, keeperName: c.name, by, faith: u.faith, stopUrl: stopUrl(c) }));
     }
   }
   if (byKeeper) await push(u.fcmToken, "resolved", { by });
@@ -120,6 +138,21 @@ async function humanSignal(uid: string, u: UserDoc, at: number) {
   if (at <= u.lastHumanAt) return;
   await users().doc(uid).update({ lastHumanAt: at });
   if (u.stage > Stage.None) await resolve(uid, u, `${u.name} checked in`, false);
+}
+
+/** Removes a person, their keepers, and every link that points at them. */
+async function deleteUser(uid: string, u: UserDoc) {
+  const cs = await contactsOf(uid).get();
+  const pending = await links().where("uid", "==", uid).get();
+  const batch = db.batch();
+  cs.docs.forEach((d) => {
+    batch.delete(links().doc(d.get("link")));
+    batch.delete(d.ref);
+  });
+  pending.docs.forEach((d) => batch.delete(d.ref));
+  batch.delete(links().doc(u.okLink));
+  batch.delete(users().doc(uid));
+  await batch.commit();
 }
 
 // ---------- auth ----------
@@ -230,7 +263,7 @@ async function handleApi(req: Request, res: Response): Promise<void> {
       await humanSignal(uid, u, now);
       if (kind === "hard" && (!u.lastHardDayAt || now - u.lastHardDayAt > 20 * HOUR)) {
         await users().doc(uid).update({ lastHardDayAt: now });
-        for (const { c } of await keepers(uid)) await sendEmail(c.email, msg.hardDay({ personName: u.name, keeperName: c.name, faith: u.faith }));
+        for (const { c } of await keepers(uid)) await sendEmail(c.email, msg.hardDay({ personName: u.name, keeperName: c.name, faith: u.faith, stopUrl: stopUrl(c) }));
       }
     }
     res.json({ ok: true });
@@ -319,15 +352,7 @@ async function handleApi(req: Request, res: Response): Promise<void> {
   }
 
   if (method === "DELETE" && path === "/v1/me") {
-    const cs = await contactsOf(uid).get();
-    const batch = db.batch();
-    cs.docs.forEach((d) => {
-      batch.delete(links().doc(d.get("link")));
-      batch.delete(d.ref);
-    });
-    batch.delete(links().doc(u.okLink));
-    batch.delete(users().doc(uid));
-    await batch.commit();
+    await deleteUser(uid, u);
     res.json({ ok: true });
     return;
   }
@@ -337,13 +362,48 @@ async function handleApi(req: Request, res: Response): Promise<void> {
 
 // ---------- pages opened from emails ----------
 
+/** Public pages that Google Play asks for: the privacy policy and a web way to delete an account. */
+async function handlePublicPages(req: Request, res: Response): Promise<boolean> {
+  const path = req.path.replace(/\/+$/, "");
+  if (req.method === "GET" && path === "/privacy") {
+    res.send(privacyPage(supportEmail(), PRIVACY_UPDATED));
+    return true;
+  }
+  if (path === "/delete") {
+    const self = `${baseUrl()}/delete`;
+    if (req.method !== "POST") {
+      res.send(deleteRequestPage(self, false));
+      return true;
+    }
+    const email = String((req.body as Record<string, unknown> | undefined)?.email ?? "").trim().toLowerCase();
+    if (isEmail(email)) {
+      const now = Date.now();
+      const found = await users().where("email", "==", email).limit(5).get();
+      for (const d of found.docs) {
+        const u = d.data() as UserDoc;
+        // One email an hour per account, so the form can't be used to flood someone's inbox.
+        if (u.lastDeleteMailAt && now - u.lastDeleteMailAt < HOUR) continue;
+        const token = randomToken();
+        await links().doc(token).set({ uid: d.id, kind: "delete", exp: now + 24 * HOUR } as LinkDoc);
+        await d.ref.update({ lastDeleteMailAt: now });
+        await sendEmail(u.email, msg.deleteRequest({ personName: u.name, confirmUrl: `${baseUrl()}/x/${token}` }));
+      }
+    }
+    // Same answer either way, so the page doesn't reveal who has an account.
+    res.send(deleteRequestPage(self, true));
+    return true;
+  }
+  return false;
+}
+
 async function handlePages(req: Request, res: Response): Promise<boolean> {
-  const m = /^\/(k|r|ok)\/([\w-]+)$/.exec(req.path);
+  if (await handlePublicPages(req, res)) return true;
+  const m = /^\/(k|r|ok|x)\/([\w-]+)$/.exec(req.path);
   if (!m) return false;
   const [, kind, token] = m;
-  const link = (await links().doc(token).get()).data() as { uid: string; cid?: string; kind: string } | undefined;
+  const link = (await links().doc(token).get()).data() as LinkDoc | undefined;
   const userSnap = link ? await users().doc(link.uid).get() : null;
-  if (!link || !userSnap?.exists) {
+  if (!link || !userSnap?.exists || (link.exp && link.exp < Date.now())) {
     res.status(404).send(donePage("Link expired", "This link is no longer active."));
     return true;
   }
@@ -360,6 +420,15 @@ async function handlePages(req: Request, res: Response): Promise<boolean> {
     }
     return true;
   }
+  if (kind === "x" && link.kind === "delete") {
+    if (req.method === "POST") {
+      await deleteUser(link.uid, u);
+      res.send(donePage("Account deleted", "Your Keeper account, your keepers and all check-ins are gone from our server. Go gently."));
+    } else {
+      res.send(deleteConfirmPage(u.name, self));
+    }
+    return true;
+  }
   if (!link.cid) return false;
   const cref = contactsOf(link.uid).doc(link.cid);
   const c = (await cref.get()).data() as ContactDoc | undefined;
@@ -367,12 +436,17 @@ async function handlePages(req: Request, res: Response): Promise<boolean> {
 
   if (kind === "k") {
     if (req.method === "POST") {
-      await cref.update({ status: action === "decline" ? "declined" : "accepted" });
+      const leaving = action === "decline" || action === "stop";
+      await cref.update({ status: leaving ? "declined" : "accepted" });
       res.send(
-        action === "decline"
-          ? donePage("No problem", `We won't contact you about ${u.name}.`)
+        leaving
+          ? donePage(action === "stop" ? "You've stepped back" : "No problem", `We won't contact you about ${u.name} again.`)
           : donePage("Thank you", `You're now one of ${u.name}'s keepers. We'll only email you if they go quiet.`),
       );
+    } else if (c.status === "declined") {
+      res.send(donePage("You're not on the list", `We won't contact you about ${u.name}. If they add you again, you'll get a new invitation.`));
+    } else if (c.status === "accepted" || req.query.a === "stop") {
+      res.send(keeperStatusPage(u.name, self));
     } else {
       res.send(invitePage(u.name, self));
     }

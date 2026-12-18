@@ -44,14 +44,24 @@ unlock / tap "I'm OK"  --heartbeat-->   last human time, battery   --email-->  "
 
 Without `google-services.json` the app still builds and runs; only server pushes are off.
 
+## Pages for keepers and for Google Play
+
+All served by the `api` function, no website needed:
+
+* `/privacy` is the privacy policy. Use `<api url>/privacy` as the Privacy policy URL in Play Console. Set `SUPPORT_EMAIL` in `server/functions/.env` for its contact line.
+* `/delete` lets someone delete their account without the app: they enter their email and confirm from a link that works for 24 hours. Use `<api url>/delete` as the account deletion URL in Play's Data safety form.
+* Every email to a keeper ends with "Stop being Alex's keeper". Stepping back takes them off all future alerts, and the app shows them as "Stepped back".
+
 ## Tests
 
 * Ladder logic: `cd server/functions && npm test`
 * Whole flow (emulators): `cd server && firebase emulators:exec --only functions,firestore --project demo-keeper "node scripts/smoke.mjs"`
 * App: `cd android && ./gradlew assembleDebug`
+* GitHub Actions runs all three on every push to `v2-keeper` and every Friday (`.github/workflows/ci.yml`). The debug APK is attached to each run.
 
 ## Before Google Play
 
 * Choose the final name and application id (`com.rudead.app` is permanent once published).
-* Privacy policy URL, Data safety form (name, emails, check-in times, battery level), in-app account deletion (done).
+* Privacy policy URL (`/privacy`, done), web account deletion URL (`/delete`, done), in-app account deletion (done).
+* Data safety form: name, email, keepers' names and emails, check-in times, battery level, push token. Shared with no one; processed by Firebase and Resend.
 * Play requires target API 36 for new apps (done).

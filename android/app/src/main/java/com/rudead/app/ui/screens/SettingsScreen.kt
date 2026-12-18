@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.rudead.app.BuildConfig
 import com.rudead.app.ui.Card
 import com.rudead.app.ui.Chip
 import com.rudead.app.ui.KeeperViewModel
@@ -103,7 +104,8 @@ fun SettingsScreen(vm: KeeperViewModel, health: Health, onDeleted: () -> Unit) {
             TextButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:988"))) }) { Text("Call 988", color = K.Amber) }
         }
 
-        Text("We store your name and email, your keepers' names and emails, and check-in times. Nothing about what you do on your phone.", color = K.Quiet, style = MaterialTheme.typography.bodyMedium)
+        Text("We store your name and email, your keepers' names and emails, check-in times and your phone's battery level. Nothing about what you do on your phone, and never your location.", color = K.Quiet, style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.API_BASE.trimEnd('/') + "/privacy"))) }) { Text("Privacy policy", color = K.Amber) }
         TextButton(onClick = { confirmDelete = true }) { Text("Delete my account and data", color = K.Coral) }
     }
 

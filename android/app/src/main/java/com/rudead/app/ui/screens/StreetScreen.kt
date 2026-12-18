@@ -80,7 +80,7 @@ fun StreetScreen(vm: KeeperViewModel) {
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(c.name, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            when (c.status) { "accepted" -> "Said yes"; "declined" -> "Declined"; else -> "Invite sent" },
+                            when (c.status) { "accepted" -> "Said yes"; "declined" -> "Stepped back"; else -> "Invite sent" },
                             color = if (c.status == "accepted") K.Sage else K.Quiet,
                         )
                     }

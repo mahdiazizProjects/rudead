@@ -45,3 +45,71 @@ ${unreachable ? `<p>If you're worried, try another way to reach them, or ask som
 export function donePage(title: string, line: string): string {
   return page(title, `<h1>${esc(title)}</h1><p>${esc(line)}</p>`);
 }
+
+/** For a keeper who already said yes, or who came from a "Stop being X's keeper" link. */
+export function keeperStatusPage(personName: string, postUrl: string): string {
+  return page(
+    `${personName}'s keeper`,
+    `<h1>You're one of ${esc(personName)}'s keepers</h1>
+<p>We only email you if ${esc(personName)} goes quiet for a long time, or tells us it's a hard day. If you'd rather not be asked any more, you can stop here. We'll tell ${esc(personName)} in the app that you stepped back, so they can choose someone else.</p>
+<form method="post" action="${esc(postUrl)}"><button class="btn dark" name="a" value="stop">Stop being ${esc(personName)}'s keeper</button></form>`,
+  );
+}
+
+export function deleteRequestPage(postUrl: string, sent: boolean): string {
+  if (sent) {
+    return page(
+      "Check your email",
+      `<h1>Check your email</h1><p>If that address has a Keeper account, we've sent it a link to confirm the deletion. The link works for 24 hours.</p>`,
+    );
+  }
+  return page(
+    "Delete your Keeper account",
+    `<h1>Delete your Keeper account</h1>
+<p>The quickest way is in the app: Settings, then "Delete my account and data". If you no longer have the app, enter the email you signed up with and we'll send you a link to confirm.</p>
+<p>Deleting removes your name, email, settings, your keepers' names and emails, and all check-in times from our server straight away. Nothing is kept.</p>
+<form method="post" action="${esc(postUrl)}">
+<input name="email" type="email" required autocomplete="email" placeholder="you@example.com" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid #D9CFBE;border-radius:14px;font-size:16px;margin:8px 0">
+<button class="btn dark">Email me a confirmation link</button></form>`,
+  );
+}
+
+export function deleteConfirmPage(personName: string, postUrl: string): string {
+  return page(
+    "Delete your Keeper account",
+    `<h1>Delete ${esc(personName)}'s account?</h1>
+<p>Your account, your keepers and all check-ins are deleted from our server. This can't be undone. Your keepers will stop getting emails about you.</p>
+<form method="post" action="${esc(postUrl)}"><button class="btn" style="background:#B4533F;color:#fff" name="a" value="delete">Delete everything</button></form>`,
+  );
+}
+
+export function privacyPage(contactEmail: string, updated: string): string {
+  const li = (s: string) => `<li style="margin:6px 0;line-height:1.5">${s}</li>`;
+  return page(
+    "Keeper privacy policy",
+    `<h1>Privacy policy</h1>
+<p><em>Last updated ${esc(updated)}</em></p>
+<p>Keeper helps people who live alone stay looked after. If your phone goes unused for a long time and you don't answer our check-ins, we email the people you chose (your keepers). We collect as little as we can to do that.</p>
+<h2 style="font-size:19px">What we collect</h2>
+<ul style="padding-left:20px">
+${li("<b>You:</b> your name, your email, your time zone, your sleep hours, any \"away\" dates and whether Scripture is turned on.")}
+${li("<b>Your keepers:</b> the names and emails you enter, and whether they said yes.")}
+${li("<b>Check-ins:</b> the time your phone was last unlocked or you tapped \"I'm OK\", the time your phone last reached our server, its battery level and whether it was charging, and any \"Hard day\" or \"Need help\" taps.")}
+${li("<b>A push token</b> from Google so our server can wake the app.")}
+</ul>
+<h2 style="font-size:19px">What we never collect</h2>
+<p>Your location, contacts, messages, photos, which apps you use or what you do on your phone. Keeper asks for no special permissions.</p>
+<h2 style="font-size:19px">How we use it</h2>
+<p>Only to run the check-in: to notice when you've gone quiet, ask you first, email your keepers in stages and tell them when you're OK. Your keepers only ever see that you're OK or how long you've been quiet. We don't sell your data, show ads, or share it with anyone except the services below, which process it for us.</p>
+<ul style="padding-left:20px">
+${li("Google Firebase (Cloud Functions, Firestore, Cloud Messaging) stores your data and runs our server.")}
+${li("Resend sends our emails.")}
+</ul>
+<h2 style="font-size:19px">Keeping and deleting</h2>
+<p>We keep your data while you have an account. Delete it any time in the app (Settings, then "Delete my account and data") or on our <a href="delete">account deletion page</a>. Deletion is immediate and complete. If you're someone's keeper, every email has a link to stop.</p>
+<h2 style="font-size:19px">Children</h2>
+<p>Keeper is not meant for children under 13.</p>
+<h2 style="font-size:19px">Contact</h2>
+<p>Questions: <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a></p>`,
+  );
+}

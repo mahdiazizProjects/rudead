@@ -66,5 +66,38 @@ assert((await call("POST", "/v1/pray", { personUid: reg.json.uid }, mAuth)).stat
 const d = await call("POST", "/v1/register", { name: "Daniel", email: "daniel@example.com", tz: "America/Vancouver", contacts: [] });
 assert((await call("POST", "/v1/pray", { personUid: reg.json.uid }, `${d.json.uid}.${d.json.token}`)).status === 403, "Daniel (not yet accepted) cannot");
 
+// A keeper can step back from any email, and is then left out of alerts.
+const daniel = contacts.docs.find((d) => d.get("name") === "Daniel");
+const stopPage = await (await fetch(`${API}/k/${daniel.get("link")}?a=stop`)).text();
+assert(stopPage.includes("Stop being Alex"), "stop link shows a stop button");
+await form(`/k/${daniel.get("link")}`, "stop");
+assert((await daniel.ref.get()).get("status") === "declined", "Daniel stepped back");
+const after = await (await fetch(`${API}/k/${daniel.get("link")}`)).text();
+assert(after.includes("not on the list"), "a stepped-back keeper sees that they're off the list");
+const mayaStatus = await (await fetch(`${API}/k/${maya.get("link")}`)).text();
+assert(mayaStatus.includes("You're one of Alex"), "an accepted keeper sees their status, not the invite again");
+
+// Public pages for Google Play.
+const privacy = await fetch(`${API}/privacy`);
+assert(privacy.status === 200 && (await privacy.text()).includes("What we never collect"), "privacy policy page renders");
+assert((await (await fetch(`${API}/delete`)).text()).includes("Email me a confirmation link"), "web deletion page renders");
+const delPost = await fetch(`${API}/delete`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "email=nobody%40example.com" });
+assert((await delPost.text()).includes("Check your email"), "unknown email gets the same answer");
+
+// Web deletion for Maya's account: request, confirm link, delete.
+await fetch(`${API}/delete`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "email=MAYA%40example.com" });
+const delLinks = await db.collection("links").where("uid", "==", m.json.uid).where("kind", "==", "delete").get();
+assert(delLinks.size === 1, "one confirmation link is made");
+await fetch(`${API}/delete`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "email=maya%40example.com" });
+assert((await db.collection("links").where("uid", "==", m.json.uid).where("kind", "==", "delete").get()).size === 1, "a second request within the hour sends nothing");
+const confirmPath = `/x/${delLinks.docs[0].id}`;
+assert((await (await fetch(API + confirmPath)).text()).includes("Delete Maya"), "confirm page names the account");
+await form(confirmPath, "delete");
+assert(!(await db.collection("users").doc(m.json.uid).get()).exists, "web deletion removes the account");
+assert(!(await db.collection("links").doc(delLinks.docs[0].id).get()).exists, "and its links");
+const expired = await db.collection("links").add({ uid: reg.json.uid, kind: "delete", exp: Date.now() - 1000 });
+assert((await (await fetch(`${API}/x/${expired.id}`)).text()).includes("no longer active"), "an expired link does nothing");
+
 assert((await call("DELETE", "/v1/me", null, auth)).status === 200 && !(await userRef.get()).exists, "account deletion removes everything");
+assert((await db.collection("links").where("uid", "==", reg.json.uid).get()).empty, "no links are left behind");
 console.log("\nAll smoke checks passed.");
