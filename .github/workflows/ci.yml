@@ -38,6 +38,8 @@ jobs:
 
   android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: android
@@ -54,3 +56,11 @@ jobs:
         with:
           name: keeper-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
+      - name: Publish the debug APK as the "latest test build" release
+        if: github.ref == 'refs/heads/v2-keeper' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk keeper-debug.apk
+          gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --target v2-keeper --title "Keeper test build" --notes "Debug APK from the latest v2-keeper commit. Install on Android to test."
+          gh release upload test-build keeper-debug.apk --clobber
