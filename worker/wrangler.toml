@@ -9,9 +9,10 @@ crons = ["*/5 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "keeper"
-database_id = "REPLACE-WITH-D1-DATABASE-ID"
+database_id = "3beae483-d9ab-4f15-bd1c-27e7e01952c0"
 
 [vars]
+PUBLIC_BASE_URL = "https://keeper.mahdi-aziz-tls.workers.dev"
 # The sender must be verified in Brevo (Senders, Domains & Dedicated IPs > Senders).
 MAIL_FROM = "Keeper <REPLACE-WITH-VERIFIED-SENDER>"
 SUPPORT_EMAIL = ""
