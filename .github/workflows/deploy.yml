@@ -59,7 +59,11 @@ jobs:
           fi
       - name: Deploy
         if: steps.gate.outputs.go == 'yes'
-        run: npx wrangler deploy | tee deploy.log
+        run: |
+          npx wrangler deploy | tee deploy.log
+          URL=$(grep -o 'https://[^ ]*workers.dev' deploy.log | head -1)
+          # The 5-minute clock has no request to learn its own address from, so pass it in.
+          npx wrangler deploy --var "PUBLIC_BASE_URL:$URL" | tee deploy.log
       - name: Email key
         if: steps.gate.outputs.go == 'yes'
         env:
