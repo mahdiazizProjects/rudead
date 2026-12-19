@@ -833,6 +833,11 @@ async function runTick(env, now) {
     await c.update("users", u.id, { stage: dec.next, incidentStartedAt: u.incidentStartedAt ?? now });
     for (const s of dec.fire) await fireStage(c, { ...u, stage: dec.next }, s, dec.quietMs, now);
   }
+  const d = new Date(now);
+  if (env.BREVO_API_KEY && d.getUTCHours() === 12 && d.getUTCMinutes() < 5) {
+    const r = await fetch("https://api.brevo.com/v3/account", { headers: { "api-key": env.BREVO_API_KEY, Accept: "application/json" } });
+    if (!r.ok) console.error(`Brevo key check failed: ${r.status}`);
+  }
   if (!env.FCM_SERVICE_ACCOUNT) return;
   const stale = await c.db.prepare("SELECT id, fcmToken FROM users WHERE lastDeviceAt < ? AND fcmToken IS NOT NULL AND (lastPulseAt IS NULL OR lastPulseAt < ?) LIMIT 40").bind(now - 2 * HOUR, now - 2 * HOUR).all();
   for (const u of stale.results) {
