@@ -71,7 +71,7 @@ fun HomeScreen(vm: KeeperViewModel, healthy: Boolean, onFix: () -> Unit) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (st.name.isBlank()) "Welcome" else "Hi, ${st.name}", color = K.Quiet)
-                Text("Keeper", style = MaterialTheme.typography.headlineSmall)
+                Text("Brother's Keeper", style = MaterialTheme.typography.headlineSmall)
             }
             TextButton(onClick = onFix) { Text(if (healthy) "● Auto check-ins on" else "● Needs a fix", color = if (healthy) K.Sage else K.Amber) }
         }
