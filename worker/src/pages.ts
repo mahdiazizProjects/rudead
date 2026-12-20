@@ -12,8 +12,8 @@ p{font-size:16px;line-height:1.5}
 .btn{display:block;width:100%;box-sizing:border-box;text-align:center;border:0;border-radius:26px;padding:15px;font-size:16px;font-weight:600;margin:10px 0;cursor:pointer;text-decoration:none}
 .go{background:#2F7D55;color:#fff}.dark{background:#1D2433;color:#fff}.quiet{background:transparent;color:#8A5A12}
 small{color:#5B6475;font-size:13px;line-height:1.5;display:block;margin-top:24px}
-</style></head><body><main><div style="font-weight:700">Keeper</div>${body}
-<small>Keeper is not an emergency service. If you think someone is in danger, call 911 or ask local police for a wellness check.</small></main></body></html>`;
+</style></head><body><main><div style="font-weight:700">Brother's Keeper</div>${body}
+<small>Brother's Keeper is not an emergency service. If you think someone is in danger, call 911 or ask local police for a wellness check.</small></main></body></html>`;
 }
 
 export function invitePage(personName: string, postUrl: string): string {
@@ -60,12 +60,12 @@ export function deleteRequestPage(postUrl: string, sent: boolean): string {
   if (sent) {
     return page(
       "Check your email",
-      `<h1>Check your email</h1><p>If that address has a Keeper account, we've sent it a link to confirm the deletion. The link works for 24 hours.</p>`,
+      `<h1>Check your email</h1><p>If that address has a Brother's Keeper account, we've sent it a link to confirm the deletion. The link works for 24 hours.</p>`,
     );
   }
   return page(
-    "Delete your Keeper account",
-    `<h1>Delete your Keeper account</h1>
+    "Delete your Brother's Keeper account",
+    `<h1>Delete your Brother's Keeper account</h1>
 <p>The quickest way is in the app: Settings, then "Delete my account and data". If you no longer have the app, enter the email you signed up with and we'll send you a link to confirm.</p>
 <p>Deleting removes your name, email, settings, your keepers' names and emails, and all check-in times from our server straight away. Nothing is kept.</p>
 <form method="post" action="${esc(postUrl)}">
@@ -76,7 +76,7 @@ export function deleteRequestPage(postUrl: string, sent: boolean): string {
 
 export function deleteConfirmPage(personName: string, postUrl: string): string {
   return page(
-    "Delete your Keeper account",
+    "Delete your Brother's Keeper account",
     `<h1>Delete ${esc(personName)}'s account?</h1>
 <p>Your account, your keepers and all check-ins are deleted from our server. This can't be undone. Your keepers will stop getting emails about you.</p>
 <form method="post" action="${esc(postUrl)}"><button class="btn" style="background:#B4533F;color:#fff" name="a" value="delete">Delete everything</button></form>`,
@@ -86,10 +86,10 @@ export function deleteConfirmPage(personName: string, postUrl: string): string {
 export function privacyPage(contactEmail: string, updated: string): string {
   const li = (s: string) => `<li style="margin:6px 0;line-height:1.5">${s}</li>`;
   return page(
-    "Keeper privacy policy",
+    "Brother's Keeper privacy policy",
     `<h1>Privacy policy</h1>
 <p><em>Last updated ${esc(updated)}</em></p>
-<p>Keeper helps people who live alone stay looked after. If your phone goes unused for a long time and you don't answer our check-ins, we email the people you chose (your keepers). We collect as little as we can to do that.</p>
+<p>Brother's Keeper helps people who live alone stay looked after. If your phone goes unused for a long time and you don't answer our check-ins, we email the people you chose (your keepers). We collect as little as we can to do that.</p>
 <h2 style="font-size:19px">What we collect</h2>
 <ul style="padding-left:20px">
 ${li("<b>You:</b> your name, your email, your time zone, your sleep hours, any \"away\" dates and whether Scripture is turned on.")}
@@ -98,7 +98,7 @@ ${li("<b>Check-ins:</b> the time your phone was last unlocked or you tapped \"I'
 ${li("<b>A push token</b> from Google so our server can wake the app.")}
 </ul>
 <h2 style="font-size:19px">What we never collect</h2>
-<p>Your location, contacts, messages, photos, which apps you use or what you do on your phone. Keeper asks for no special permissions.</p>
+<p>Your location, contacts, messages, photos, which apps you use or what you do on your phone. Brother's Keeper asks for no special permissions.</p>
 <h2 style="font-size:19px">How we use it</h2>
 <p>Only to run the check-in: to notice when you've gone quiet, ask you first, email your keepers in stages and tell them when you're OK. Your keepers only ever see that you're OK or how long you've been quiet. We don't sell your data, show ads, or share it with anyone except the services below, which process it for us.</p>
 <ul style="padding-left:20px">
@@ -109,7 +109,7 @@ ${li("Google Firebase Cloud Messaging delivers the quiet wake-ups and notificati
 <h2 style="font-size:19px">Keeping and deleting</h2>
 <p>We keep your data while you have an account. Delete it any time in the app (Settings, then "Delete my account and data") or on our <a href="delete">account deletion page</a>. Deletion is immediate and complete. If you're someone's keeper, every email has a link to stop.</p>
 <h2 style="font-size:19px">Children</h2>
-<p>Keeper is not meant for children under 13.</p>
+<p>Brother's Keeper is not meant for children under 13.</p>
 <h2 style="font-size:19px">Contact</h2>
 <p>Questions: <a href="mailto:${esc(contactEmail)}">${esc(contactEmail)}</a></p>`,
   );

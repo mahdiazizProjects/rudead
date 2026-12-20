@@ -14,7 +14,7 @@ database_id = "3beae483-d9ab-4f15-bd1c-27e7e01952c0"
 [vars]
 PUBLIC_BASE_URL = "https://keeper.mahdi-aziz-tls.workers.dev"
 # The sender must be verified in Brevo (Senders, Domains & Dedicated IPs > Senders).
-MAIL_FROM = "Keeper <mahdi.aziz.tls@gmail.com>"
+MAIL_FROM = "Brother's Keeper <mahdi.aziz.tls@gmail.com>"
 SUPPORT_EMAIL = ""
 
 [observability]

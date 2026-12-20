@@ -8,12 +8,12 @@ export interface Email {
 }
 
 export function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" })[c]!);
 }
 
 const FOOTER_VERSE = "“Bear one another’s burdens.” Galatians 6:2 (WEB)";
 const NOT_EMERGENCY =
-  "Keeper is not an emergency service. If you think someone is in danger, call 911 or ask local police for a wellness check.";
+  "Brother's Keeper is not an emergency service. If you think someone is in danger, call 911 or ask local police for a wellness check.";
 
 function layout(title: string, bodyHtml: string, faith: boolean, stop?: { url: string; personName: string }): string {
   const stopLine = stop
@@ -21,7 +21,7 @@ function layout(title: string, bodyHtml: string, faith: boolean, stop?: { url: s
     : "";
   return `<!doctype html><html><body style="margin:0;background:#FBF7F0;font-family:Inter,Arial,sans-serif;color:#1D2433">
 <div style="max-width:520px;margin:0 auto;padding:24px 20px">
-<div style="font-weight:700;font-size:16px;margin-bottom:16px">Keeper</div>
+<div style="font-weight:700;font-size:16px;margin-bottom:16px">Brother's Keeper</div>
 <h1 style="font-size:24px;line-height:1.2;margin:0 0 12px">${esc(title)}</h1>
 ${bodyHtml}
 <p style="font-size:12px;color:#5B6475;border-top:1px solid #E6DED0;padding-top:12px;margin-top:24px">
@@ -148,8 +148,8 @@ export function personCheck(opts: { personName: string; okUrl: string; faith: bo
 }
 
 export function deleteRequest(opts: { personName: string; confirmUrl: string }): Email {
-  const subject = "Confirm deleting your Keeper account";
-  const line = `Someone asked to delete the Keeper account for ${opts.personName}. If it was you, open the link below within 24 hours to delete your account, your keepers and all check-ins. If it wasn't you, ignore this email and nothing changes.`;
+  const subject = "Confirm deleting your Brother's Keeper account";
+  const line = `Someone asked to delete the Brother's Keeper account for ${opts.personName}. If it was you, open the link below within 24 hours to delete your account, your keepers and all check-ins. If it wasn't you, ignore this email and nothing changes.`;
   return {
     subject,
     text: `${line}\n\nDelete my account: ${opts.confirmUrl}`,

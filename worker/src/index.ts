@@ -86,7 +86,7 @@ class Ctx {
 }
 
 function supportEmail(env: Env): string {
-  const from = env.SUPPORT_EMAIL ?? env.MAIL_FROM ?? "";
+  const from = env.SUPPORT_EMAIL || env.MAIL_FROM || "";
   return /<([^>]+)>/.exec(from)?.[1] ?? from;
 }
 
