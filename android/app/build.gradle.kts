@@ -15,10 +15,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.rudead.app"
+        // Play's app ID is permanent once the first bundle is uploaded.
+        applicationId = (project.findProperty("keeperAppId") as String?) ?: "com.rudead.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = ((project.findProperty("keeperVersionCode") as String?) ?: "2").toInt()
         versionName = "2.0.0"
         val apiBase = (project.findProperty("keeperApiBase") as String?) ?: ""
         buildConfigField("String", "API_BASE", "\"$apiBase\"")

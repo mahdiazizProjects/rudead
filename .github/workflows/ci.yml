@@ -50,8 +50,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build debug and release
-        run: ./gradlew --no-daemon assembleDebug assembleRelease
+      - name: Build debug APK and release bundle
+        run: ./gradlew --no-daemon -PkeeperVersionCode=$((100 + ${{ github.run_number }})) assembleDebug assembleRelease bundleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: keeper-debug-apk
@@ -63,4 +63,5 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk keeper-debug.apk
           gh release view test-build >/dev/null 2>&1 || gh release create test-build --prerelease --target v2-keeper --title "Keeper test build" --notes "Debug APK from the latest v2-keeper commit. Install on Android to test."
-          gh release upload test-build keeper-debug.apk --clobber
+          cp app/build/outputs/bundle/release/app-release.aab keeper-release-unsigned.aab
+          gh release upload test-build keeper-debug.apk keeper-release-unsigned.aab --clobber
